@@ -1,0 +1,68 @@
+name: Deploy to Vercel
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: vercel-deploy
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply Vercel overlay (keeps the app source unchanged in the repo)
+        run: |
+          base64 -d > /tmp/overlay.patch <<'B64'
+          ZGlmZiAtcnVOICctLWV4Y2x1ZGU9bm9kZV9tb2R1bGVzJyAnLS1leGNsdWRlPWRpc3QnICctLWV4
+          Y2x1ZGU9cGFja2FnZS1sb2NrLmpzb24nICctLWV4Y2x1ZGU9LmdpdCcgY3JtLy5ucG1yYyBjcm12
+          Ly5ucG1yYwotLS0gY3JtLy5ucG1yYwkxOTcwLTAxLTAxIDAyOjAwOjAwLjAwMDAwMDAwMCArMDIw
+          MAorKysgY3Jtdi8ubnBtcmMJMjAyNi0xMi0wMyAwNTo0MjozOC41Mjc0ODUzMDAgKzAyMDAKQEAg
+          LTAsMCArMSBAQAorbGVnYWN5LXBlZXItZGVwcz10cnVlCmRpZmYgLXJ1TiAnLS1leGNsdWRlPW5v
+          ZGVfbW9kdWxlcycgJy0tZXhjbHVkZT1kaXN0JyAnLS1leGNsdWRlPXBhY2thZ2UtbG9jay5qc29u
+          JyAnLS1leGNsdWRlPS5naXQnIGNybS9hcGkvaW5kZXgudHMgY3Jtdi9hcGkvaW5kZXgudHMKLS0t
+          IGNybS9hcGkvaW5kZXgudHMJMTk3MC0wMS0wMSAwMjowMDowMC4wMDAwMDAwMDAgKzAyMDAKKysr
+          IGNybXYvYXBpL2luZGV4LnRzCTIwMjYtMTItMDMgMDU6NDI6MzguNDM1ODAxNjcwICswMjAwCkBA
+          IC0wLDAgKzEsMiBAQAoraW1wb3J0IGFwcCBmcm9tICIuLi9zZXJ2ZXIudHMiOworZXhwb3J0IGRl
+          ZmF1bHQgYXBwOwpkaWZmIC1ydU4gJy0tZXhjbHVkZT1ub2RlX21vZHVsZXMnICctLWV4Y2x1ZGU9
+          ZGlzdCcgJy0tZXhjbHVkZT1wYWNrYWdlLWxvY2suanNvbicgJy0tZXhjbHVkZT0uZ2l0JyBjcm0v
+          c2VydmVyLnRzIGNybXYvc2VydmVyLnRzCi0tLSBjcm0vc2VydmVyLnRzCTIwMjYtMTItMDMgMDU6
+          Mzg6NTcuNTg1NTQ2ODQ1ICswMjAwCisrKyBjcm12L3NlcnZlci50cwkyMDI2LTEyLTAzIDA1OjQy
+          OjQwLjkzNzE2MjczMiArMDIwMApAQCAtMzQ4LDEzICszNDgsMjYgQEAKICAgICB9KTsKICAgfQog
+          Ci0gIGNvbnN0IHBvcnQgPSBOdW1iZXIocHJvY2Vzcy5lbnYuUE9SVCkgfHwgMzAwMDsKLSAgYXBw
+          Lmxpc3Rlbihwb3J0LCAnMC4wLjAuMCcsICgpID0+IHsKLSAgICBjb25zb2xlLmxvZyhgTUFSQVNJ
+          IFBMVVMgQ1JNIHNlcnZlciBsaXN0ZW5pbmcgb24gaHR0cDovLzAuMC4wLjA6JHtwb3J0fWApOwot
+          ICB9KTsKKyAgcmV0dXJuIGFwcDsKIH0KIAotc3RhcnRTZXJ2ZXIoKS5jYXRjaCgoZXJyKSA9PiB7
+          Ci0gIGNvbnNvbGUuZXJyb3IoJ0ZhaWxlZCB0byBzdGFydCBNQVJBU0kgUExVUyBDUk0gc2VydmVy
+          OicsIGVycik7Ci0gIHByb2Nlc3MuZXhpdCgxKTsKLX0pOworY29uc3QgYXBwUHJvbWlzZSA9IHN0
+          YXJ0U2VydmVyKCk7CisKK2lmICghcHJvY2Vzcy5lbnYuVkVSQ0VMKSB7CisgIGFwcFByb21pc2UK
+          KyAgICAudGhlbigoYXBwKSA9PiB7CisgICAgICBjb25zdCBwb3J0ID0gTnVtYmVyKHByb2Nlc3Mu
+          ZW52LlBPUlQpIHx8IDMwMDA7CisgICAgICBhcHAubGlzdGVuKHBvcnQsICcwLjAuMC4wJywgKCkg
+          PT4geworICAgICAgICBjb25zb2xlLmxvZyhgTUFSQVNJIFBMVVMgQ1JNIHNlcnZlciBsaXN0ZW5p
+          bmcgb24gaHR0cDovLzAuMC4wLjA6JHtwb3J0fWApOworICAgICAgfSk7CisgICAgfSkKKyAgICAu
+          Y2F0Y2goKGVycikgPT4geworICAgICAgY29uc29sZS5lcnJvcignRmFpbGVkIHRvIHN0YXJ0IE1B
+          UkFTSSBQTFVTIENSTSBzZXJ2ZXI6JywgZXJyKTsKKyAgICAgIHByb2Nlc3MuZXhpdCgxKTsKKyAg
+          ICB9KTsKK30KKworZXhwb3J0IGRlZmF1bHQgYXN5bmMgZnVuY3Rpb24gaGFuZGxlcihyZXE6IGFu
+          eSwgcmVzOiBhbnkpIHsKKyAgY29uc3QgYXBwID0gYXdhaXQgYXBwUHJvbWlzZTsKKyAgcmV0dXJu
+          IGFwcChyZXEsIHJlcyk7Cit9CmRpZmYgLXJ1TiAnLS1leGNsdWRlPW5vZGVfbW9kdWxlcycgJy0t
+          ZXhjbHVkZT1kaXN0JyAnLS1leGNsdWRlPXBhY2thZ2UtbG9jay5qc29uJyAnLS1leGNsdWRlPS5n
+          aXQnIGNybS92ZXJjZWwuanNvbiBjcm12L3ZlcmNlbC5qc29uCi0tLSBjcm0vdmVyY2VsLmpzb24J
+          MTk3MC0wMS0wMSAwMjowMDowMC4wMDAwMDAwMDAgKzAyMDAKKysrIGNybXYvdmVyY2VsLmpzb24J
+          MjAyNi0xMi0wMyAwNTo0Mjo0My45NDEwNzE1NzQgKzAyMDAKQEAgLTAsMCArMSwxMCBAQAorewor
+          ICAiaW5zdGFsbENvbW1hbmQiOiAibnBtIGluc3RhbGwgLS1sZWdhY3ktcGVlci1kZXBzIiwKKyAg
+          ImJ1aWxkQ29tbWFuZCI6ICJ2aXRlIGJ1aWxkIiwKKyAgIm91dHB1dERpcmVjdG9yeSI6ICJkaXN0
+          IiwKKyAgImZ1bmN0aW9ucyI6IHsgImFwaS9pbmRleC50cyI6IHsgIm1heER1cmF0aW9uIjogNjAs
+          ICJpbmNsdWRlRmlsZXMiOiAiZmlyZWJhc2UtYXBwbGV0LWNvbmZpZy5qc29uIiB9IH0sCisgICJy
+          ZXdyaXRlcyI6IFsKKyAgICB7ICJzb3VyY2UiOiAiL2FwaS8oLiopIiwgImRlc3RpbmF0aW9uIjog
+          Ii9hcGkvaW5kZXgiIH0sCisgICAgeyAic291cmNlIjogIi8oKD8hYXNzZXRzL3wuKlxcLi4qKS4q
+          KSIsICJkZXN0aW5hdGlvbiI6ICIvaW5kZXguaHRtbCIgfQorICBdCit9Cg==
+          B64
+          patch -p1 --fuzz=3 --no-backup-if-mismatch < /tmp/overlay.patch
+      - name: Deploy to production
+        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
