@@ -1,0 +1,6 @@
+{
+  "name": "إسمنت الصرح — نظام إدارة علاقات العملاء CRM",
+  "description": "نظام تجريبي لإدارة علاقات العملاء والمبيعات لشركة منتجات إسمنتية بواجهة عربية كاملة (RTL) يتضمن تسجيل الدخول، لوحة التحكم، وقائمة العملاء المحتملين.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

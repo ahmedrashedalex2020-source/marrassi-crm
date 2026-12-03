@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   MARASI PLUS CRM — Light, Clean, Lead-Focused Design System
+   Canvas: #F6F7F9 | Cards: #FFFFFF | Border: #ECECEF
+   Ink: #111111 | Secondary: #6B7280 | Accent: Marassi Crimson #e02e3d
+   ========================================================================== */
+
+:root {
+  --bg-canvas: #F6F7F9;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #F6F7F9;
+  --bg-hover: #EFEFF2;
+
+  --text-primary: #111111;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
+
+  --border-subtle: #ECECEF;
+  --border-strong: #D9DADF;
+
+  --brand-primary: #e02e3d;
+  --brand-hover: #c82231;
+  --brand-soft: rgba(224, 46, 61, 0.08);
+  --brand-border: rgba(224, 46, 61, 0.24);
+
+  --whatsapp-bg: #16A34A;
+  --whatsapp-hover: #15803D;
+
+  --status-ok-bg: #F0FDF4;
+  --status-ok-text: #15803D;
+  --status-ok-border: #BBF7D0;
+
+  --status-warn-bg: #FFFBEB;
+  --status-warn-text: #B45309;
+  --status-warn-border: #FDE68A;
+
+  --status-danger-bg: #FEF2F2;
+  --status-danger-text: #e02e3d;
+  --status-danger-border: #FECACA;
+
+  --status-info-bg: #F6F7F9;
+  --status-info-text: #374151;
+  --status-info-border: #ECECEF;
+}
+
+@theme inline {
+  --font-sans: "Tajawal", system-ui, -apple-system, sans-serif;
+  --font-display: "Cairo", "Tajawal", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+
+  --color-ink: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+
+  --color-hairline: var(--border-subtle);
+  --color-hairline-strong: var(--border-strong);
+
+  --color-brand: var(--brand-primary);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-border: var(--brand-border);
+
+  --color-whatsapp: var(--whatsapp-bg);
+  --color-whatsapp-hover: var(--whatsapp-hover);
+
+  --color-status-ok-bg: var(--status-ok-bg);
+  --color-status-ok-text: var(--status-ok-text);
+  --color-status-ok-border: var(--status-ok-border);
+
+  --color-status-warn-bg: var(--status-warn-bg);
+  --color-status-warn-text: var(--status-warn-text);
+  --color-status-warn-border: var(--status-warn-border);
+
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-text: var(--status-danger-text);
+  --color-status-danger-border: var(--status-danger-border);
+
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-text: var(--status-info-text);
+  --color-status-info-border: var(--status-info-border);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    direction: rtl;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #F6F7F9;
+    color: #111111;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid #e02e3d;
+    outline-offset: 2px;
+  }
+}
+
+.card-clean {
+  background-color: #FFFFFF;
+  border: 1px solid #ECECEF;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(17, 17, 17, 0.03), 0 4px 14px rgba(17, 17, 17, 0.025);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+}
