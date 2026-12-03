@@ -2,8 +2,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ActiveNavSection, User, UserRole } from '../types/models';
-import { storageService } from '../services/storageService';
-import { demoHashPassword } from '../data/seedData';
 import { auth, db as firestoreDb, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 
 const BOOTSTRAP_ADMIN_EMAIL = 'ahmedrashedalex2020@gmail.com';
@@ -12,11 +10,8 @@ interface AuthContextValue {
   currentUser: User | null;
   authLoading: boolean;
   isGoogleAuthenticated: boolean;
-  loginDemo: (username: string, password: string) => { ok: boolean; success: boolean; error?: string };
   loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
-  switchDemoUser: (userId: string) => void;
   logout: () => void;
-  logoutDemo: () => void;
   canViewSection: (section: ActiveNavSection) => boolean;
   canAccessSection: (section: ActiveNavSection) => boolean;
   canManageUsers: boolean;
@@ -142,12 +137,7 @@ async function resolveOrCreateFirestoreUser(fbUser: FirebaseUser): Promise<User>
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    const savedId = storageService.loadSessionUserId();
-    if (!savedId) return null;
-    const db = storageService.loadDatabase();
-    return db.users.find((u) => u.id === savedId && u.isActive) ?? null;
-  });
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [isGoogleAuthenticated, setIsGoogleAuthenticated] = useState(false);
 
@@ -155,16 +145,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
       if (!fbUser) {
         setIsGoogleAuthenticated(false);
+        setCurrentUser(null);
         return;
       }
       setIsGoogleAuthenticated(true);
-      // If user explicitly switched to a demo profile while signed in, keep that local demo selection
-      const savedDemoId = storageService.loadSessionUserId();
-      if (savedDemoId) {
-        const localDb = storageService.loadDatabase();
-        const demoMatch = localDb.users.find((u) => u.id === savedDemoId && u.isActive);
-        if (demoMatch) return;
-      }
       try {
         const crmUser = await resolveOrCreateFirestoreUser(fbUser);
         setCurrentUser(crmUser);
@@ -185,37 +169,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  const loginDemo = (username: string, password: string) => {
-    const db = storageService.loadDatabase();
-    const cleaned = username.trim().toLowerCase();
-    const found = db.users.find((u) => u.username.toLowerCase() === cleaned);
-    if (!found) {
-      return { ok: false, success: false, error: 'اسم المستخدم التجريبي غير موجود.' };
-    }
-    if (!found.isActive) {
-      return { ok: false, success: false, error: 'هذا الحساب معطّل حالياً من قبل السوبر أدمن.' };
-    }
-    const cleanedPassword = password.trim();
-    const hashedInput = demoHashPassword(cleanedPassword);
-    const passwordMatches =
-      found.demoPasswordHash === hashedInput || found.demoPasswordHash === cleanedPassword;
-    if (!passwordMatches) {
-      return {
-        ok: false,
-        success: false,
-        error: 'كلمة المرور التجريبية غير صحيحة (كلمة المرور الافتراضية: demo123).',
-      };
-    }
-    setCurrentUser(found);
-    storageService.saveSessionUserId(found.id);
-    return { ok: true, success: true };
-  };
-
   const loginWithGoogle = async (): Promise<{ ok: boolean; error?: string }> => {
     setAuthLoading(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
-      storageService.saveSessionUserId(null);
       let crmUser: User;
       try {
         crmUser = await resolveOrCreateFirestoreUser(result.user);
@@ -250,39 +207,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return {
         ok: false,
-        error: 'تعذر تسجيل الدخول بحساب جوجل حالياً. يمكنك المحاولة مرة أخرى أو استخدام الحسابات التجريبية.',
+        error: 'تعذر تسجيل الدخول بحساب جوجل حالياً. يرجى المحاولة مرة أخرى.',
       };
     } finally {
       setAuthLoading(false);
     }
   };
 
-  const switchDemoUser = (userId: string) => {
-    const db = storageService.loadDatabase();
-    const found = db.users.find((u) => u.id === userId && u.isActive);
-    if (found) {
-      setCurrentUser(found);
-      storageService.saveSessionUserId(found.id);
-    }
-  };
-
   const logout = () => {
     setCurrentUser(null);
     setIsGoogleAuthenticated(false);
-    storageService.saveSessionUserId(null);
     void signOut(auth).catch(() => {});
   };
 
   const refreshCurrentUser = () => {
-    if (!currentUser) return;
-    if (!currentUser.isDemo) return;
-    const db = storageService.loadDatabase();
-    const fresh = db.users.find((u) => u.id === currentUser.id);
-    if (fresh && fresh.isActive) {
-      setCurrentUser(fresh);
-    } else {
-      logout();
-    }
+    // Google-auth profiles refresh automatically via onAuthStateChanged.
   };
 
   const role: UserRole | null = currentUser?.role ?? null;
@@ -313,11 +252,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       currentUser,
       authLoading,
       isGoogleAuthenticated,
-      loginDemo,
       loginWithGoogle,
-      switchDemoUser,
       logout,
-      logoutDemo: logout,
       canViewSection,
       canAccessSection: canViewSection,
       canManageUsers: role === 'SUPER_ADMIN',
