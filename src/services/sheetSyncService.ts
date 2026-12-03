@@ -4,7 +4,7 @@
  * Any row added/edited in the sheet is upserted into Firestore `customers`,
  * and the live Firestore listener in firestoreSyncService pushes it to the UI.
  */
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { db as firestoreDb } from '../firebase';
 import { Customer, CustomerType, LeadSource } from '../types/models';
 
@@ -124,6 +124,18 @@ export async function runSheetSync(token?: string | null): Promise<string> {
         { merge: true }
       );
       written++;
+    }
+    // Rows removed from the sheet are removed from the CRM too.
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const c = rowToCustomer(row);
+      if (c) seen.add(c.id);
+    }
+    const all = await getDocs(collection(firestoreDb, 'customers'));
+    for (const d of all.docs) {
+      if (d.id.startsWith('sheet-') && !seen.has(d.id)) {
+        await deleteDoc(doc(firestoreDb, 'customers', d.id));
+      }
     }
     lastResult = `ok-${written}`;
     return lastResult;
