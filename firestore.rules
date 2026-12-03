@@ -99,5 +99,19 @@ service cloud.firestore {
 
       allow delete: if isValidId(userId) && isAdmin();
     }
+
+    // Central leads database: any signed-in verified teammate reads/writes customers;
+    // deletes are admin-only. (v1 - tighten per-rep assignment when the team grows.)
+    match /customers/{customerId} {
+      allow get, list: if isEmailVerified();
+      allow create, update: if isEmailVerified();
+      allow delete: if isAdmin();
+    }
+
+    // Import audit log for the Google Sheets sync
+    match /imports/{importId} {
+      allow get, list: if isAdmin();
+      allow write: if false; // written by the server-side sync only
+    }
   }
 }
