@@ -33,7 +33,7 @@ export function createBatch4SeedData(): {
         'إيه أهم بند لحضرتك في المشروع: الإجهاد والمطابقة للاستشاري ولا جدول التوريد؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'طارق عبد العزيز',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(12),
       source: 'seeded',
       updatedAt: daysAgoISO(12),
@@ -56,7 +56,7 @@ export function createBatch4SeedData(): {
         'إيه أكتر نقطة لو راجعناها في طلب العرض تخلي مراسي بلس الاختيار الأول لحضرتك؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'م. شريف المنياوي',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(10),
       source: 'seeded',
       updatedAt: daysAgoISO(10),
@@ -79,7 +79,7 @@ export function createBatch4SeedData(): {
         'إيه الوقت الأنسب نعمل فيه متابعة سريعة خلال اليومين الجايين؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'طارق عبد العزيز',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(14),
       source: 'seeded',
       updatedAt: daysAgoISO(14),
@@ -102,7 +102,7 @@ export function createBatch4SeedData(): {
         'هل يفضل نحضر زيارة سريعة أو مكالمة ثلاثية مع مسؤول المشتريات لتوضيح التفاصيل الفنية؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'طارق عبد العزيز',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(9),
       source: 'seeded',
       updatedAt: daysAgoISO(9),
@@ -125,7 +125,7 @@ export function createBatch4SeedData(): {
         'إيه الحد الأدنى اللي حضرتك محتاجه في أول نقلة؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'م. شريف المنياوي',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(15),
       source: 'seeded',
       updatedAt: daysAgoISO(15),
@@ -148,7 +148,7 @@ export function createBatch4SeedData(): {
         'بمجرد اعتماد العينة، إيه الكمية المتوقعة لأول مرحلة تعاقد؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'م. شريف المنياوي',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(8),
       source: 'seeded',
       updatedAt: daysAgoISO(8),
@@ -171,7 +171,7 @@ export function createBatch4SeedData(): {
         'هل التوريد مطلوب دفعة واحدة ولا على جدول مراحل أسبوعي؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'طارق عبد العزيز',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(11),
       source: 'seeded',
       updatedAt: daysAgoISO(11),
@@ -194,7 +194,7 @@ export function createBatch4SeedData(): {
         'ممكن نبعت لحضرتك ملف المواصفات والعينات للتقييم الفني؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'طارق عبد العزيز',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(16),
       source: 'seeded',
       updatedAt: daysAgoISO(16),
@@ -216,7 +216,7 @@ export function createBatch4SeedData(): {
         'هل تحب ننسق زيارة لمعاينة خط الإنتاج أو إرسال عينة معتمدة للموقع؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'م. شريف المنياوي',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(13),
       source: 'seeded',
       updatedAt: daysAgoISO(13),
@@ -238,7 +238,7 @@ export function createBatch4SeedData(): {
         'هل تفضل أبعتلك ملف تعريفي مختصر بالمنتجات على الواتساب كمرجع لوقت البدء؟',
       ],
       approvalStatus: 'approved',
-      approvedByName: 'طارق عبد العزيز',
+      approvedByName: 'الإدارة',
       approvedAt: daysAgoISO(18),
       source: 'seeded',
       updatedAt: daysAgoISO(18),
@@ -258,7 +258,7 @@ export function createBatch4SeedData(): {
       winningAction:
         'نسّق المندوب تسليم عينات مختومة بالمواصفة الفنية خلال 24 ساعة مع تحديد ميعاد متابعة محدد مع مهندس المشتريات فور الفحص، دون إعطاء وعود غير مؤكدة.',
       outcome: 'تم اعتماد العينة خلال 48 ساعة وحسم التعاقد وتسليم الملف إلى Odoo.',
-      repName: 'أحمد سمير',
+      repName: 'الإدارة',
       customerId: 'CUS-1001',
       createdAt: daysAgoISO(18),
       isApproved: true,
@@ -275,7 +275,7 @@ export function createBatch4SeedData(): {
       winningAction:
         'رفض المندوب تقديم خصم شفوي غير معتمد، وسأل العميل إن كان عرض المنافس يشمل النقل والتنزيل ونفس سماكة 8 سم، ثم جهّز طلب عرض سعر منظم ومفصل البنود للمراجعة مع الإدارة.',
       outcome: 'اقتنع العميل بدقة المواصفة والشفافية وتم تحويل الفرصة إلى تعاقد Odoo.',
-      repName: 'محمد حسام',
+      repName: 'الإدارة',
       createdAt: daysAgoISO(11),
       isApproved: true,
       isDemo: true,
@@ -291,7 +291,7 @@ export function createBatch4SeedData(): {
       winningAction:
         'أرسل المندوب رسالة واتساب مختصرة تسأل هل يوجد استفسار حول الكمية أو النقل أو جدول المشروع مع اقتراح مكالمة 5 دقائق، مما كشف حاجة العميل لتقسيم التوريد على مرحلتين.',
       outcome: 'أعاد العميل التفاعل وتم تأكيد طلب التعاقد ونقل العميل إلى Odoo.',
-      repName: 'أحمد سمير',
+      repName: 'الإدارة',
       createdAt: daysAgoISO(6),
       isApproved: true,
       isDemo: true,
@@ -309,7 +309,7 @@ export function createBatch4SeedData(): {
 يسعدني أتواصل مع حضرتك في مكالمة سريعة عشان نعرف الكمية المطلوبة وموقع المشروع ونجهز لحضرتك طلب عرض سعر رسمي ومناسب للمشروع.
 في انتظار الوقت المناسب للاتصال، أو تقدر تكلمنا مباشرة على {company_phone}.`,
       updatedAt: daysAgoISO(10),
-      updatedByName: 'طارق عبد العزيز',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
     {
@@ -321,7 +321,7 @@ export function createBatch4SeedData(): {
 لو حضرتك مشغول حالياً، ابعتلي الوقت الأنسب أرجع أتصل بيك فيه، أو اكتبلي الكمية المطلوبة ومكان الموقع عشان نجهزلك طلب عرض سعر مخصص.
 مع حضرتك {representative_name} — {company_phone}.`,
       updatedAt: daysAgoISO(9),
-      updatedByName: 'طارق عبد العزيز',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
     {
@@ -334,7 +334,7 @@ export function createBatch4SeedData(): {
 لو في أي تعديل في الكميات أو المواصفات ابعتلي فوراً عشان نحدثه لحضرتك.
 {representative_name} — مراسي بلس ({company_phone}).`,
       updatedAt: daysAgoISO(8),
-      updatedByName: 'م. شريف المنياوي',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
     {
@@ -347,7 +347,7 @@ export function createBatch4SeedData(): {
 إمتى يناسب حضرتك نعمل مكالمة سريعة لمدة 5 دقايق؟
 {representative_name} — {company_phone}.`,
       updatedAt: daysAgoISO(7),
-      updatedByName: 'طارق عبد العزيز',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
     {
@@ -359,7 +359,7 @@ export function createBatch4SeedData(): {
 في مراسي بلس بنحرص إن المقارنة تكون على نفس المواصفة والإجهاد وتكلفة النقل الفعلية للموقع. لو تحب نراجع مع بعض إجمالي كمية ({product_name}) أو مراحل التنفيذ عشان نرفع للإدارة طلب مراجعة رسمي لخطة النقل والكمية بما يناسب مشروع حضرتك، أنا جاهز نتكلم في الوقت اللي يناسبك.
 {representative_name} — {company_phone}.`,
       updatedAt: daysAgoISO(6),
-      updatedByName: 'م. شريف المنياوي',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
     {
@@ -372,7 +372,7 @@ export function createBatch4SeedData(): {
 هتواصل مع حضرتك في الموعد المتفق عليه لمتابعة الخطوة القادمة، وتحت أمرك في أي استفسار على {company_phone}.
 تحياتي، {representative_name} — مراسي بلس.`,
       updatedAt: daysAgoISO(5),
-      updatedByName: 'طارق عبد العزيز',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
     {
@@ -385,7 +385,7 @@ export function createBatch4SeedData(): {
 هل نعتمد بدء إجراءات التعاقد النهارده؟
 مع حضرتك {representative_name} — {company_phone}.`,
       updatedAt: daysAgoISO(4),
-      updatedByName: 'م. شريف المنياوي',
+      updatedByName: 'الإدارة',
       isDemo: true,
     },
   ];
@@ -396,7 +396,7 @@ export function createBatch4SeedData(): {
       customerId: 'CUS-1002',
       customerName: 'شركة الرواد للتطوير العقاري',
       repId: 'usr-ahmed',
-      repName: 'أحمد سمير',
+      repName: 'الإدارة',
       command: 'next_step',
       commandLabel: 'اقترح الخطوة التالية',
       createdAt: daysAgoISO(1),
