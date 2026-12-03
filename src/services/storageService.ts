@@ -34,6 +34,9 @@ export const DEFAULT_ROLE_PERMISSIONS: RolePermissionsMatrix = {
 };
 
 const STORAGE_KEY = 'marasi_plus_crm_db_v2';
+
+type RemoteSyncHandler = ((db: CRMDatabase) => void) | null;
+let remoteSyncHandler: RemoteSyncHandler = null;
 const SESSION_KEY = 'marasi_plus_crm_demo_session_v2';
 
 function normalizeDatabaseForLeadsScope(db: CRMDatabase): CRMDatabase {
@@ -336,6 +339,15 @@ export const storageService = {
     } catch {
       // Ignore quota errors in restricted iframe sandboxes
     }
+    try {
+      remoteSyncHandler?.(db);
+    } catch {
+      // Remote sync is best-effort
+    }
+  },
+
+  setRemoteSyncHandler(handler: RemoteSyncHandler): void {
+    remoteSyncHandler = handler;
   },
 
   updateDatabase(updater: (db: CRMDatabase) => CRMDatabase): CRMDatabase {
