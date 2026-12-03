@@ -89,6 +89,13 @@ export function CRMProvider({ children }: { children: React.ReactNode }) {
     runAutomationCheck(true);
   }, [runAutomationCheck]);
 
+  // Re-render when the Firestore central sync merges remote customers
+  useEffect(() => {
+    const onRemoteSync = () => setDbState(storageService.loadDatabase());
+    window.addEventListener('crm-remote-sync', onRemoteSync);
+    return () => window.removeEventListener('crm-remote-sync', onRemoteSync);
+  }, []);
+
   const resetDemoData = useCallback(() => {
     const fresh = storageService.resetToSeedData();
     setDbState(fresh);
