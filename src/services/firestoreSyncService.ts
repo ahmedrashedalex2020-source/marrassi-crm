@@ -64,6 +64,11 @@ export function startCustomerSync(): void {
       try {
         storageService.updateDatabase((db) => {
           const byId = new Map(db.customers.map((c) => [c.id, c]));
+          const remoteIds = new Set(incoming.map((c) => c.id));
+          // Sheet-synced leads removed from the sheet are removed here too.
+          for (const id of Array.from(byId.keys())) {
+            if (id.startsWith('sheet-') && !remoteIds.has(id)) byId.delete(id);
+          }
           for (const remote of incoming) {
             const local = byId.get(remote.id);
             if (!local || String(remote.lastContactAt ?? '') >= String(local.lastContactAt ?? '')) {
