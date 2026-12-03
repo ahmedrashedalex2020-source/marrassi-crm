@@ -29,7 +29,7 @@ const FOCUSED_NAV_ITEMS: {
 ];
 
 export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
-  const { currentUser, logout, switchDemoUser } = useAuth();
+  const { currentUser, logout } = useAuth();
   const { db, activeSection, navigateTo, globalSearch, setGlobalSearch } = useCRM();
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -169,35 +169,6 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
                         {ROLE_LABELS[currentUser.role]} ·{' '}
                         <span className="font-mono">{currentUser.username}</span>
                       </div>
-                    </div>
-
-                    <div className="p-2 border-b border-[#ECECEF]">
-                      <div className="px-2.5 py-1 text-[10px] font-semibold text-[#6B7280]">
-                        تبديل الحساب التجريبي
-                      </div>
-                      {db.users
-                        .filter((u) => u.isActive)
-                        .map((u) => (
-                          <button
-                            key={u.id}
-                            type="button"
-                            onClick={() => {
-                              switchDemoUser(u.id);
-                              navigateTo('leads_home');
-                              setProfileMenuOpen(false);
-                            }}
-                            className={`w-full px-2.5 py-2 text-right rounded-xl text-xs flex items-center justify-between cursor-pointer transition-colors ${
-                              u.id === currentUser.id
-                                ? 'bg-[#e02e3d]/8 text-[#e02e3d] font-bold'
-                                : 'text-[#111111] hover:bg-[#F6F7F9]'
-                            }`}
-                          >
-                            <span className="truncate">{u.fullName}</span>
-                            <span className="text-[10px] text-[#6B7280] shrink-0">
-                              {ROLE_LABELS[u.role]}
-                            </span>
-                          </button>
-                        ))}
                     </div>
 
                     <div className="p-2">
