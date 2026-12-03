@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } fr
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ActiveNavSection, User, UserRole } from '../types/models';
 import { auth, db as firestoreDb, googleProvider, handleFirestoreError, OperationType } from '../firebase';
+import { startCustomerSync, stopCustomerSync } from '../services/firestoreSyncService';
 
 const BOOTSTRAP_ADMIN_EMAIL = 'ahmedrashedalex2020@gmail.com';
 
@@ -146,12 +147,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!fbUser) {
         setIsGoogleAuthenticated(false);
         setCurrentUser(null);
+        stopCustomerSync();
         return;
       }
       setIsGoogleAuthenticated(true);
       try {
         const crmUser = await resolveOrCreateFirestoreUser(fbUser);
         setCurrentUser(crmUser);
+        startCustomerSync();
       } catch {
         // Fallback to local mapped role if Firestore rules are still propagating
         const isBootstrapAdmin =
