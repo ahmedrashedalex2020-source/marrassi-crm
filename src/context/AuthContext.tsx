@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ActiveNavSection, User, UserRole } from '../types/models';
 import { auth, db as firestoreDb, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { startCustomerSync, stopCustomerSync } from '../services/firestoreSyncService';
+import { runSheetSync, startSheetSyncLoop, stopSheetSyncLoop, storeSheetAccessToken } from '../services/sheetSyncService';
 
 const BOOTSTRAP_ADMIN_EMAIL = 'ahmedrashedalex2020@gmail.com';
 
@@ -148,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsGoogleAuthenticated(false);
         setCurrentUser(null);
         stopCustomerSync();
+        stopSheetSyncLoop();
         return;
       }
       setIsGoogleAuthenticated(true);
@@ -155,6 +157,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const crmUser = await resolveOrCreateFirestoreUser(fbUser);
         setCurrentUser(crmUser);
         startCustomerSync();
+        startSheetSyncLoop();
       } catch {
         // Fallback to local mapped role if Firestore rules are still propagating
         const isBootstrapAdmin =
@@ -176,6 +179,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthLoading(true);
     try {
       const result = await signInWithPopup(auth, googleProvider);
+      const googleCred = GoogleAuthProvider.credentialFromResult(result);
+      if (googleCred?.accessToken) {
+        storeSheetAccessToken(googleCred.accessToken);
+        void runSheetSync(googleCred.accessToken);
+      }
       let crmUser: User;
       try {
         crmUser = await resolveOrCreateFirestoreUser(result.user);
