@@ -17,6 +17,12 @@ import { storageService } from './storageService';
  */
 
 const lastPushedHash = new Map<string, string>();
+/**
+ * Ids that exist in the Firestore `customers` collection as of the last snapshot.
+ * Sheet-owned records (id `sheet-...`) are created and deleted by the sheet sync,
+ * so the local cache must never write one back after the sheet removed it.
+ */
+const knownRemoteIds = new Set<string>();
 let unsubscribe: Unsubscribe | null = null;
 let applyingRemote = false;
 
@@ -26,7 +32,11 @@ function customerHash(c: Customer): string {
 
 export async function pushCustomersToFirestore(customers: Customer[]): Promise<void> {
   if (!auth.currentUser) return;
-  const changed = customers.filter((c) => lastPushedHash.get(c.id) !== customerHash(c));
+  const changed = customers.filter(
+    (c) =>
+      lastPushedHash.get(c.id) !== customerHash(c) &&
+      (!c.id.startsWith('sheet-') || knownRemoteIds.has(c.id))
+  );
   for (const c of changed.slice(0, 50)) {
     try {
       await setDoc(doc(firestoreDb, 'customers', c.id), JSON.parse(JSON.stringify(c)), {
@@ -56,8 +66,10 @@ export function startCustomerSync(): void {
     collection(firestoreDb, 'customers'),
     (snapshot) => {
       const incoming: Customer[] = [];
+      knownRemoteIds.clear();
       snapshot.forEach((d) => {
         incoming.push(d.data() as Customer);
+        knownRemoteIds.add(d.id);
         lastPushedHash.set(d.id, JSON.stringify(d.data()));
       });
       applyingRemote = true;
