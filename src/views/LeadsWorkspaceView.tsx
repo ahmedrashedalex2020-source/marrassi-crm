@@ -41,7 +41,7 @@ import {
   toWhatsAppUrl,
 } from '../utils/formatters';
 
-type LeadFilterTab = 'all' | 'unassigned' | 'mine' | 'hot';
+type LeadFilterTab = 'all' | 'unassigned' | 'mine' | InterestStatus;
 
 const LEAD_STATUS_OPTIONS: { value: PipelineStage; label: string }[] = [
   { value: 'new', label: 'جديد' },
@@ -92,16 +92,25 @@ function getSourceVisual(source: LeadSource, campaignName?: string): {
   }
 }
 
-function getInterestDotsCount(priority: PriorityLevel): 1 | 2 | 3 {
-  if (priority === 'high') return 3;
-  if (priority === 'medium') return 2;
-  return 1;
+type InterestStatus = 'following' | 'interested' | 'not_interested';
+
+const INTEREST_STATUS_OPTIONS: { value: InterestStatus; label: string; dots: 1 | 2 | 3 }[] = [
+  { value: 'following', label: 'متابعة', dots: 1 },
+  { value: 'interested', label: 'مهتم', dots: 2 },
+  { value: 'not_interested', label: 'غير مهتم', dots: 3 },
+];
+
+function getInterestStatus(lead: Customer): InterestStatus {
+  const value = lead.interestStatus;
+  return value === 'interested' || value === 'not_interested' ? value : 'following';
 }
 
-function getInterestLabel(priority: PriorityLevel): string {
-  if (priority === 'high') return 'ساخن';
-  if (priority === 'medium') return 'دافئ';
-  return 'بارد';
+function getInterestDotsCount(status: InterestStatus): 1 | 2 | 3 {
+  return INTEREST_STATUS_OPTIONS.find((o) => o.value === status)?.dots ?? 1;
+}
+
+function getInterestLabel(status: InterestStatus): string {
+  return INTEREST_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? 'متابعة';
 }
 
 function formatRelativeArabicTime(iso: string): string {
@@ -152,31 +161,26 @@ function getInitials(name: string): string {
 }
 
 function InterestDots({
-  priority,
+  status,
   interactive,
   onChange,
 }: {
-  priority: PriorityLevel;
+  status: InterestStatus;
   interactive?: boolean;
-  onChange?: (next: PriorityLevel) => void;
+  onChange?: (next: InterestStatus) => void;
 }) {
-  const filled = getInterestDotsCount(priority);
+  const filled = getInterestDotsCount(status);
 
   if (interactive && onChange) {
-    const levels: { level: PriorityLevel; dots: number; label: string }[] = [
-      { level: 'high', dots: 3, label: 'ساخن' },
-      { level: 'medium', dots: 2, label: 'دافئ' },
-      { level: 'low', dots: 1, label: 'بارد' },
-    ];
     return (
-      <div className="flex items-center gap-2">
-        {levels.map((item) => {
-          const active = priority === item.level;
+      <div className="flex flex-wrap items-center gap-2">
+        {INTEREST_STATUS_OPTIONS.map((item) => {
+          const active = status === item.value;
           return (
             <button
-              key={item.level}
+              key={item.value}
               type="button"
-              onClick={() => onChange(item.level)}
+              onClick={() => onChange(item.value)}
               className={`h-9 px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
                 active
                   ? 'border-[#e02e3d] bg-[#e02e3d]/8 text-[#111111]'
@@ -204,8 +208,8 @@ function InterestDots({
   return (
     <span
       className="inline-flex items-center gap-1"
-      title={`مستوى الاهتمام: ${getInterestLabel(priority)}`}
-      aria-label={`مستوى الاهتمام: ${getInterestLabel(priority)}`}
+      title={`حالة المتابعة: ${getInterestLabel(status)}`}
+      aria-label={`حالة المتابعة: ${getInterestLabel(status)}`}
     >
       {[1, 2, 3].map((idx) => (
         <span
@@ -293,7 +297,11 @@ export function LeadsWorkspaceView({
     return visibleLeads.filter((lead) => {
       if (filterTab === 'unassigned' && lead.assignedRepId) return false;
       if (filterTab === 'mine' && lead.assignedRepId !== currentUser?.id) return false;
-      if (filterTab === 'hot' && lead.priority !== 'high') return false;
+      if (
+        (filterTab === 'following' || filterTab === 'interested' || filterTab === 'not_interested') &&
+        getInterestStatus(lead) !== filterTab
+      )
+        return false;
       if (!q) return true;
       const src = getSourceVisual(lead.source, lead.campaignName).label.toLowerCase();
       return (
@@ -508,15 +516,15 @@ export function LeadsWorkspaceView({
   };
 
   // Side Panel Updates
-  const handleUpdateInterest = (lead: Customer, priority: PriorityLevel) => {
+  const handleUpdateInterest = (lead: Customer, interestStatus: InterestStatus) => {
     const nextDb = storageService.updateDatabase((state) => ({
       ...state,
       customers: state.customers.map((c) =>
-        c.id === lead.id ? { ...c, priority } : c
+        c.id === lead.id ? { ...c, interestStatus } : c
       ),
     }));
     setDatabase(nextDb);
-    notify(`تم تحديث مستوى الاهتمام إلى «${getInterestLabel(priority)}».`, 'success');
+    notify(`تم تحديث حالة المتابعة إلى «${getInterestLabel(interestStatus)}».`, 'success');
   };
 
   const handleStatusSelect = (lead: Customer, nextStage: PipelineStage) => {
@@ -782,9 +790,11 @@ export function LeadsWorkspaceView({
               {(
                 [
                   { id: 'all', label: 'الكل' },
+                  { id: 'following', label: 'متابعة' },
+                  { id: 'interested', label: 'مهتم' },
+                  { id: 'not_interested', label: 'غير مهتم' },
                   { id: 'unassigned', label: 'غير مسند' },
                   { id: 'mine', label: 'عملائي' },
-                  { id: 'hot', label: 'ساخن' },
                 ] as { id: LeadFilterTab; label: string }[]
               ).map((t) => (
                 <button
@@ -871,9 +881,9 @@ export function LeadsWorkspaceView({
 
                           {/* Interest level as 3 dots */}
                           <span className="inline-flex items-center gap-1.5">
-                            <InterestDots priority={lead.priority} />
+                            <InterestDots status={getInterestStatus(lead)} />
                             <span className="text-[11px]">
-                              {getInterestLabel(lead.priority)}
+                              {getInterestLabel(getInterestStatus(lead))}
                             </span>
                           </span>
 
@@ -1167,11 +1177,11 @@ export function LeadsWorkspaceView({
 
               {/* Interest Level (3 Dots Interactive) */}
               <div className="space-y-2">
-                <div className="text-xs font-bold text-[#111111]">مستوى الاهتمام</div>
+                <div className="text-xs font-bold text-[#111111]">حالة المتابعة</div>
                 <InterestDots
-                  priority={selectedLead.priority}
+                  status={getInterestStatus(selectedLead)}
                   interactive
-                  onChange={(lvl) => handleUpdateInterest(selectedLead, lvl)}
+                  onChange={(status) => handleUpdateInterest(selectedLead, status)}
                 />
               </div>
 
