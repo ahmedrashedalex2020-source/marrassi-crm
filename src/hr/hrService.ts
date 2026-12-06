@@ -481,6 +481,90 @@ export function buildQuoteText(quote: {
 }
 
 /* ------------------------------------------------------------------ */
+/* Quote image (for the native share sheet)                            */
+/* ------------------------------------------------------------------ */
+
+export async function renderQuoteImage(quote: {
+  customerName: string;
+  items: QuoteItem[];
+  discountPercent: number;
+  notes: string;
+}): Promise<Blob | null> {
+  const canvas = document.createElement('canvas');
+  const W = 1080;
+  const H = 1350;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#e02e3d';
+  ctx.fillRect(0, 0, W, 16);
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 56px Cairo, Tajawal, Arial';
+  ctx.fillText('عرض سعر', W - 70, 130);
+  ctx.fillStyle = '#6B7280';
+  ctx.font = '34px Cairo, Tajawal, Arial';
+  ctx.fillText('مراسي بريك', W - 70, 185);
+  ctx.fillText(`التاريخ: ${new Date().toLocaleDateString('ar-EG')}`, W - 70, 235);
+
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 40px Cairo, Tajawal, Arial';
+  ctx.fillText(`العميل: ${quote.customerName}`, W - 70, 310);
+
+  ctx.strokeStyle = '#ECECEF';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(70, 345);
+  ctx.lineTo(W - 70, 345);
+  ctx.stroke();
+
+  let y = 410;
+  quote.items.slice(0, 8).forEach((item) => {
+    ctx.fillStyle = '#111111';
+    ctx.font = 'bold 32px Cairo, Tajawal, Arial';
+    ctx.fillText(item.product, W - 70, y);
+    ctx.fillStyle = '#6B7280';
+    ctx.font = '28px Cairo, Tajawal, Arial';
+    ctx.fillText(
+      `${item.quantity.toLocaleString('en-US')} ${item.unit} × ${item.unitPrice.toLocaleString('en-US')} = ${(
+        item.quantity * item.unitPrice
+      ).toLocaleString('en-US')} جنيه`,
+      W - 70,
+      y + 42
+    );
+    y += 105;
+  });
+
+  if (quote.notes.trim()) {
+    ctx.fillStyle = '#6B7280';
+    ctx.font = '26px Cairo, Tajawal, Arial';
+    ctx.fillText(`ملاحظات: ${quote.notes.trim()}`.slice(0, 90), W - 70, y + 10);
+  }
+
+  const total = quoteTotal(quote.items, quote.discountPercent);
+  ctx.fillStyle = '#F6F7F9';
+  ctx.fillRect(70, H - 300, W - 140, 120);
+  ctx.fillStyle = '#111111';
+  ctx.font = 'bold 44px Cairo, Tajawal, Arial';
+  ctx.fillText(`الإجمالي: ${total.toLocaleString('en-US')} جنيه`, W - 100, H - 225);
+
+  ctx.fillStyle = '#6B7280';
+  ctx.font = '26px Cairo, Tajawal, Arial';
+  ctx.fillText('الأسعار سارية 7 أيام', W - 70, H - 130);
+  ctx.fillText('مراسي بريك — 01118098886 / 01006706626', W - 70, H - 80);
+
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), 'image/png');
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* KPI                                                                 */
 /* ------------------------------------------------------------------ */
 
