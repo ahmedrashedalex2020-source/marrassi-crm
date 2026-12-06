@@ -160,6 +160,7 @@ export interface Customer {
   assignmentMethod?: AssignmentMethod;
   stage: PipelineStage;
   priority: PriorityLevel;
+  interestStatus?: 'following' | 'interested' | 'not_interested';
   requestedProducts: string[]; // Product IDs
   estimatedQuantity: number;
   estimatedUnit: string;
