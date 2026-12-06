@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   onSnapshot,
   doc,
   setDoc,
@@ -23,6 +24,13 @@ const lastPushedHash = new Map<string, string>();
  * so the local cache must never write one back after the sheet removed it.
  */
 const knownRemoteIds = new Set<string>();
+/**
+ * Ids created in this browser since the latest snapshot. They are the only local
+ * records allowed to be written before Firestore confirms them; anything else that
+ * is missing from the latest snapshot is treated as deleted and never written back.
+ */
+const createdSinceSnapshot = new Set<string>();
+let snapshotTaken = false;
 let unsubscribe: Unsubscribe | null = null;
 let applyingRemote = false;
 
@@ -35,7 +43,7 @@ export async function pushCustomersToFirestore(customers: Customer[]): Promise<v
   const changed = customers.filter(
     (c) =>
       lastPushedHash.get(c.id) !== customerHash(c) &&
-      (!c.id.startsWith('sheet-') || knownRemoteIds.has(c.id))
+      (knownRemoteIds.has(c.id) || createdSinceSnapshot.has(c.id))
   );
   for (const c of changed.slice(0, 50)) {
     try {
@@ -54,13 +62,12 @@ export function startCustomerSync(): void {
 
   // Register the write-through hook once.
   storageService.setRemoteSyncHandler((db) => {
-    if (!applyingRemote) {
-      void pushCustomersToFirestore(db.customers);
+    if (applyingRemote || !snapshotTaken) return;
+    for (const c of db.customers) {
+      if (!knownRemoteIds.has(c.id)) createdSinceSnapshot.add(c.id);
     }
+    void pushCustomersToFirestore(db.customers);
   });
-
-  // Initial push of whatever the local cache already holds.
-  void pushCustomersToFirestore(storageService.loadDatabase().customers);
 
   unsubscribe = onSnapshot(
     collection(firestoreDb, 'customers'),
@@ -72,14 +79,20 @@ export function startCustomerSync(): void {
         knownRemoteIds.add(d.id);
         lastPushedHash.set(d.id, JSON.stringify(d.data()));
       });
+      snapshotTaken = true;
+      // A create is confirmed once Firestore hands it back.
+      for (const id of Array.from(createdSinceSnapshot)) {
+        if (knownRemoteIds.has(id)) createdSinceSnapshot.delete(id);
+      }
       applyingRemote = true;
       try {
         storageService.updateDatabase((db) => {
           const byId = new Map(db.customers.map((c) => [c.id, c]));
           const remoteIds = new Set(incoming.map((c) => c.id));
-          // Sheet-synced leads removed from the sheet are removed here too.
+          // Anything the latest snapshot no longer holds was deleted elsewhere:
+          // drop it from the cache so a stale copy can never be written back.
           for (const id of Array.from(byId.keys())) {
-            if (id.startsWith('sheet-') && !remoteIds.has(id)) byId.delete(id);
+            if (!remoteIds.has(id) && !createdSinceSnapshot.has(id)) byId.delete(id);
           }
           for (const remote of incoming) {
             const local = byId.get(remote.id);
@@ -99,6 +112,20 @@ export function startCustomerSync(): void {
       // Snapshot errors (rules still propagating) are safe to ignore; cache keeps working.
     }
   );
+}
+
+/** Delete a client document in Firestore so it cannot come back from any cache. */
+export async function deleteCustomerFromFirestore(customerId: string): Promise<boolean> {
+  if (!auth.currentUser) return false;
+  try {
+    await deleteDoc(doc(firestoreDb, 'customers', customerId));
+    knownRemoteIds.delete(customerId);
+    lastPushedHash.delete(customerId);
+    createdSinceSnapshot.delete(customerId);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function stopCustomerSync(): void {
