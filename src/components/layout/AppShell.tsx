@@ -59,9 +59,9 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
     <div className="min-h-screen bg-[#F6F7F9] text-[#111111] flex flex-col">
       {/* Slim White Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#ECECEF] no-print">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-5">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Zone 1 (RTL Start): Brand + Nav Links */}
-          <div className="flex items-center gap-4 sm:gap-6 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
             <button
               type="button"
               onClick={() => navigateTo('leads_home')}
@@ -73,7 +73,10 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
               </span>
             </button>
 
-            <nav aria-label="التنقل الرئيسي" className="hidden lg:flex items-center gap-1">
+            <nav
+              aria-label="التنقل الرئيسي"
+              className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = currentTab === item.id;
@@ -82,7 +85,7 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
                     key={item.id}
                     type="button"
                     onClick={() => navigateTo(item.id)}
-                    className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`h-9 px-2 xl:px-2.5 rounded-xl text-[11px] xl:text-xs font-semibold inline-flex items-center gap-1 xl:gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'text-[#e02e3d] bg-[#e02e3d]/8 font-bold'
                         : 'text-[#6B7280] hover:text-[#111111] hover:bg-[#F6F7F9]'
@@ -97,7 +100,7 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
           </div>
 
           {/* Zone 2 (Center): Clean Search Box */}
-          <div className="hidden sm:block flex-1 max-w-xs">
+          <div className="hidden xl:block flex-1 max-w-xs min-w-0">
             <div className="relative">
               <Search className="w-4 h-4 text-[#6B7280] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
