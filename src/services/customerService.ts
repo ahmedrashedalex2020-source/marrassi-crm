@@ -17,6 +17,7 @@ import {
 } from '../utils/formatters';
 import { assignmentService } from './assignmentService';
 import { storageService } from './storageService';
+import { deleteCustomerFromFirestore } from './firestoreSyncService';
 
 export interface CreateCustomerInput {
   fullName: string;
@@ -315,6 +316,7 @@ export const customerService = {
   },
 
   deleteCustomer(customerId: string): CRMDatabase {
+    void deleteCustomerFromFirestore(customerId);
     return storageService.updateDatabase((db) => ({
       ...db,
       customers: db.customers.filter((c) => c.id !== customerId),
