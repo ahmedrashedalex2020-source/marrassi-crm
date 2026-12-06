@@ -64,7 +64,7 @@ import {
 
 const card = 'bg-white border border-[#ECECEF] rounded-2xl shadow-[0_1px_2px_rgba(17,17,17,0.04)]';
 const inputCls =
-  'w-full h-10 px-3 text-xs bg-white border border-[#ECECEF] rounded-xl text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#e02e3d]';
+  'w-full h-10 px-3 text-xs bg-white border border-[#D5D5DC] rounded-xl text-[#111111] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#e02e3d]';
 const labelCls = 'block text-[11px] font-bold text-[#374151] mb-1.5';
 
 function pad(n: number) {
@@ -472,6 +472,7 @@ export function TasksView() {
   const [dueDate, setDueDate] = useState(() => toLocalInput(new Date()).slice(0, 10));
   const [priority, setPriority] = useState<'low' | 'normal' | 'high'>('normal');
   const [saving, setSaving] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
 
   const canAssign = currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'SALES_MANAGER';
 
@@ -492,7 +493,11 @@ export function TasksView() {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!title.trim() || !assignedTo || !currentUser) return;
+    if (!currentUser) return;
+    if (!title.trim() || !assignedTo) {
+      setShowErrors(true);
+      return;
+    }
     setSaving(true);
     try {
       const target = employees.find((e) => e.uid === assignedTo);
@@ -508,6 +513,7 @@ export function TasksView() {
       });
       setTitle('');
       setDetails('');
+      setShowErrors(false);
       notify('تم إسناد المهمة للموظف.');
     } catch (err) {
       notify(translateAuthError(errorCode(err)), 'error');
@@ -534,11 +540,23 @@ export function TasksView() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className={labelCls}>عنوان المهمة</label>
-              <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: متابعة عرض سعر مع شركة النور" />
+              <input
+                className={`${inputCls} ${showErrors && !title.trim() ? 'border-[#e02e3d]' : ''}`}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="مثال: متابعة عرض سعر مع شركة النور"
+              />
+              {showErrors && !title.trim() && (
+                <p className="mt-1 text-[11px] font-bold text-[#e02e3d]">اكتب عنوان المهمة الأول.</p>
+              )}
             </div>
             <div>
               <label className={labelCls}>الموظف المسؤول</label>
-              <select className={inputCls} value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
+              <select
+                className={`${inputCls} ${showErrors && !assignedTo ? 'border-[#e02e3d]' : ''}`}
+                value={assignedTo}
+                onChange={(e) => setAssignedTo(e.target.value)}
+              >
                 {employees.length === 0 && <option value="">لا يوجد موظفون</option>}
                 {employees.map((employee) => (
                   <option key={employee.uid} value={employee.uid}>
@@ -546,6 +564,9 @@ export function TasksView() {
                   </option>
                 ))}
               </select>
+              {showErrors && !assignedTo && (
+                <p className="mt-1 text-[11px] font-bold text-[#e02e3d]">اختر الموظف المسؤول.</p>
+              )}
             </div>
             <div>
               <label className={labelCls}>تاريخ التسليم</label>
