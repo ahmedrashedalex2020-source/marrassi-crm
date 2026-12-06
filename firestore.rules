@@ -2,17 +2,16 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
     // Global default-deny safety net
     match /{document=**} {
       allow read, write: if false;
     }
 
+    /* ---------------- helpers ---------------- */
+
     function isSignedIn() {
       return request.auth != null;
-    }
-
-    function isEmailVerified() {
-      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isValidId(id) {
@@ -31,84 +30,109 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isBootstrapAdmin() {
-      return isEmailVerified() && request.auth.token.email == 'ahmedrashedalex2020@gmail.com';
+    function profilePath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
     }
 
-    function isAdmin() {
-      return isBootstrapAdmin() || (
-        isEmailVerified() &&
-        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN'
+    function hasProfile() {
+      return isSignedIn() && exists(profilePath());
+    }
+
+    function myProfile() {
+      return get(profilePath()).data;
+    }
+
+    function myRole() {
+      return hasProfile() ? myProfile().role : '';
+    }
+
+    // Both Marassi super-admin addresses can bootstrap themselves the first time.
+    function isBootstrapEmail() {
+      return isSignedIn() && (
+        request.auth.token.email == 'ahmedrashedalex2020@gmail.com' ||
+        request.auth.token.email == 'marassibrickegypt@gmail.com'
       );
     }
 
-    function isValidUserProfile(data, userId) {
-      return data.keys().hasAll(['uid', 'email', 'fullName', 'role', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'email', 'fullName', 'role', 'avatarUrl', 'createdAt', 'updatedAt']) &&
-        data.uid is string &&
-        data.uid == userId &&
-        isValidId(data.uid) &&
-        data.email is string &&
-        data.email.size() >= 3 &&
-        data.email.size() <= 254 &&
-        data.fullName is string &&
-        data.fullName.size() >= 1 &&
-        data.fullName.size() <= 120 &&
-        data.role in ['SUPER_ADMIN', 'SALES_MANAGER', 'SALES_REPRESENTATIVE'] &&
-        (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 1024)) &&
-        data.createdAt is timestamp &&
-        data.updatedAt is timestamp;
+    function isAdmin() {
+      return isSignedIn() && (isBootstrapEmail() || (hasProfile() && myProfile().role == 'SUPER_ADMIN'));
     }
 
+    // Provisioned, active team member: has a profile document created by an admin
+    // (Google sign-in or the email/password accounts created from the dashboard).
+    function isStaff() {
+      return hasProfile() && myProfile().isActive != false;
+    }
+
+    function canWork() {
+      return isStaff() || isAdmin();
+    }
+
+    /* ---------------- users ---------------- */
+
     match /users/{userId} {
-      // Strict PII isolation: only the owner or a verified admin may read a profile; list scraping disabled
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if false;
+      allow get: if isValidId(userId) && (isOwner(userId) || canWork());
+      allow list: if canWork();
 
-      // Prevent privilege escalation: only bootstrap admin can create SUPER_ADMIN, all others start as SALES_REPRESENTATIVE
-      allow create: if isEmailVerified() &&
-        isValidId(userId) &&
-        isOwner(userId) &&
-        isValidUserProfile(incoming(), userId) &&
-        incoming().email == request.auth.token.email &&
-        incoming().createdAt == request.time &&
-        incoming().updatedAt == request.time &&
-        (isBootstrapAdmin() ? incoming().role == 'SUPER_ADMIN' : incoming().role == 'SALES_REPRESENTATIVE');
+      // First sign-in of a super-admin bootstraps his own profile.
+      // Admins create the profile of a newly added employee (uid comes from Auth).
+      allow create: if isValidId(userId) && (
+        (isOwner(userId) && isBootstrapEmail() && incoming().role == 'SUPER_ADMIN') ||
+        (isAdmin() && incoming().uid == userId)
+      );
 
-      // Action-based update: owner may only update profile display fields; admin may manage role
-      allow update: if isEmailVerified() &&
-        isValidId(userId) &&
-        isValidUserProfile(incoming(), userId) &&
-        incoming().uid == existing().uid &&
-        incoming().createdAt == existing().createdAt &&
-        incoming().updatedAt == request.time &&
+      // Admins manage role, permissions and activation. The owner may only edit
+      // his own display fields.
+      allow update: if isValidId(userId) && (
+        isAdmin() ||
         (
-          (
-            isOwner(userId) &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'avatarUrl', 'updatedAt']) &&
-            incoming().role == existing().role &&
-            incoming().email == existing().email
-          ) ||
-          (
-            isAdmin() &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'avatarUrl', 'role', 'updatedAt']) &&
-            incoming().email == existing().email
-          )
-        );
+          isOwner(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'avatarUrl', 'updatedAt'])
+        )
+      );
 
       allow delete: if isValidId(userId) && isAdmin();
     }
 
-    // Central leads database: any signed-in verified teammate reads/writes customers;
-    // deletes are admin-only. (v1 - tighten per-rep assignment when the team grows.)
+    /* ---------------- leads (customers) ---------------- */
+
+    // Central leads database: every provisioned teammate reads/writes customers;
+    // deletes stay admin-only.
     match /customers/{customerId} {
-      allow get, list: if isEmailVerified();
-      allow create, update: if isEmailVerified();
+      allow get, list: if canWork();
+      allow create, update: if canWork();
       allow delete: if isAdmin();
     }
 
-    // Import audit log for the Google Sheets sync
+    /* ---------------- tasks assigned by the admin ---------------- */
+
+    match /tasks/{taskId} {
+      allow get, list: if canWork();
+      allow create: if canWork() && incoming().createdByUid == request.auth.uid;
+      allow update: if canWork();
+      allow delete: if isAdmin();
+    }
+
+    /* ---------------- call logs + follow-up reminders ---------------- */
+
+    match /callLogs/{logId} {
+      allow get, list: if canWork();
+      allow create: if canWork() && incoming().byUid == request.auth.uid;
+      allow update: if canWork();
+      allow delete: if isAdmin();
+    }
+
+    /* ---------------- quotes ---------------- */
+
+    match /quotes/{quoteId} {
+      allow get, list: if canWork();
+      allow create: if canWork() && incoming().byUid == request.auth.uid;
+      allow update: if canWork();
+      allow delete: if isAdmin();
+    }
+
+    /* ---------------- sheet import audit log ---------------- */
+
     match /imports/{importId} {
       allow get, list: if isAdmin();
       allow write: if false; // written by the server-side sync only
