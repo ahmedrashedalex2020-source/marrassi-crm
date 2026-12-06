@@ -18,6 +18,7 @@ import {
   Building2,
   AlertCircle,
   Save,
+  Trash2,
 } from 'lucide-react';
 import {
   Activity,
@@ -32,6 +33,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useCRM } from '../context/CRMContext';
 import { DEFAULT_ROLE_PERMISSIONS, storageService } from '../services/storageService';
+import { customerService } from '../services/customerService';
 import {
   formatEgyptDate,
   generateUUID,
@@ -246,6 +248,7 @@ export function LeadsWorkspaceView({
   const [notesDraft, setNotesDraft] = useState('');
   const [followUpDraft, setFollowUpDraft] = useState('');
   const [pendingLostStatus, setPendingLostStatus] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
   const [lossReasonDraft, setLossReasonDraft] = useState<LossReasonCode>('price_higher');
   const [lossDetailsDraft, setLossDetailsDraft] = useState('');
 
@@ -525,6 +528,20 @@ export function LeadsWorkspaceView({
     }));
     setDatabase(nextDb);
     notify(`تم تحديث حالة المتابعة إلى «${getInterestLabel(interestStatus)}».`, 'success');
+  };
+
+  // Delete a client: removes it locally and from Firestore, so no cache can revive it.
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return;
+    const label = deleteTarget.fullName || deleteTarget.primaryPhone;
+    const nextDb = customerService.deleteCustomer(deleteTarget.id);
+    setDatabase(nextDb);
+    if (selectedLeadId === deleteTarget.id) {
+      setSelectedLeadId(null);
+      closeCustomerProfile();
+    }
+    setDeleteTarget(null);
+    notify(`تم حذف العميل «${label}».`, 'success');
   };
 
   const handleStatusSelect = (lead: Customer, nextStage: PipelineStage) => {
@@ -944,6 +961,19 @@ export function LeadsWorkspaceView({
                             <Phone className="w-4 h-4" />
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteTarget(lead);
+                          }}
+                          aria-label={`حذف العميل ${lead.fullName || lead.primaryPhone}`}
+                          title="حذف العميل"
+                          className="w-9 h-9 rounded-xl bg-[#F6F7F9] hover:bg-[#e02e3d] border border-[#ECECEF] hover:border-[#e02e3d] text-[#6B7280] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1139,6 +1169,15 @@ export function LeadsWorkspaceView({
                 </div>
               </div>
 
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(selectedLead)}
+                className="w-full h-10 rounded-xl border border-[#FECACA] text-[#e02e3d] text-xs font-bold hover:bg-[#FEF2F2] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>حذف العميل</span>
+              </button>
+
               {/* Assigned Salesperson / Reassign */}
               <div className="space-y-2">
                 <label className="block text-xs font-bold text-[#111111]">المسؤول عن العميل</label>
@@ -1304,6 +1343,47 @@ export function LeadsWorkspaceView({
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="تأكيد حذف العميل"
+        >
+          <div className="w-full max-w-sm bg-white rounded-2xl border border-[#ECECEF] shadow-[0_18px_50px_rgba(17,17,17,0.18)] p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#e02e3d] flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4" />
+              </div>
+              <div className="space-y-1">
+                <div className="text-sm font-bold text-[#111111]">حذف العميل؟</div>
+                <p className="text-xs text-[#6B7280] leading-relaxed">
+                  سيتم حذف «{deleteTarget.fullName || deleteTarget.primaryPhone}» نهائياً من
+                  النظام ولا يمكن الرجوع فيه.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="h-9 px-4 rounded-xl border border-[#ECECEF] text-xs font-bold text-[#111111] hover:bg-[#F6F7F9] transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="h-9 px-4 rounded-xl bg-[#e02e3d] hover:bg-[#c82231] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                تأكيد الحذف
+              </button>
             </div>
           </div>
         </div>
