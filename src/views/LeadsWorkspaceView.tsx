@@ -19,6 +19,7 @@ import {
   AlertCircle,
   Save,
   Trash2,
+  Info,
 } from 'lucide-react';
 import {
   Activity,
@@ -249,6 +250,7 @@ export function LeadsWorkspaceView({
   const [followUpDraft, setFollowUpDraft] = useState('');
   const [pendingLostStatus, setPendingLostStatus] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Customer | null>(null);
+  const [sheetNotice, setSheetNotice] = useState<Customer | null>(null);
   const [lossReasonDraft, setLossReasonDraft] = useState<LossReasonCode>('price_higher');
   const [lossDetailsDraft, setLossDetailsDraft] = useState('');
 
@@ -530,9 +532,18 @@ export function LeadsWorkspaceView({
     notify(`تم تحديث حالة المتابعة إلى «${getInterestLabel(interestStatus)}».`, 'success');
   };
 
+  // Clients that came from «شيت تسجيل العملاء» are owned by the sheet: the app cannot
+  // delete them (the sync writes the row back), so they get a message instead of a delete.
+  const isSheetClient = (c: Customer) => (c.id || '').startsWith('sheet-');
+
   // Delete a client: removes it locally and from Firestore, so no cache can revive it.
   const handleConfirmDelete = () => {
     if (!deleteTarget) return;
+    if (isSheetClient(deleteTarget)) {
+      setSheetNotice(deleteTarget);
+      setDeleteTarget(null);
+      return;
+    }
     const label = deleteTarget.fullName || deleteTarget.primaryPhone;
     const nextDb = customerService.deleteCustomer(deleteTarget.id);
     setDatabase(nextDb);
@@ -962,18 +973,33 @@ export function LeadsWorkspaceView({
                           </button>
                         )}
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteTarget(lead);
-                          }}
-                          aria-label={`حذف العميل ${lead.fullName || lead.primaryPhone}`}
-                          title="حذف العميل"
-                          className="w-9 h-9 rounded-xl bg-[#F6F7F9] hover:bg-[#e02e3d] border border-[#ECECEF] hover:border-[#e02e3d] text-[#6B7280] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {isSheetClient(lead) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSheetNotice(lead);
+                            }}
+                            aria-label={`مصدر العميل ${lead.fullName || lead.primaryPhone}`}
+                            title="العميل مسجّل في شيت تسجيل العملاء"
+                            className="w-9 h-9 rounded-xl bg-[#F6F7F9] hover:bg-[#111111] border border-[#ECECEF] hover:border-[#111111] text-[#6B7280] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                          >
+                            <Info className="w-4 h-4" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteTarget(lead);
+                            }}
+                            aria-label={`حذف العميل ${lead.fullName || lead.primaryPhone}`}
+                            title="حذف العميل"
+                            className="w-9 h-9 rounded-xl bg-[#F6F7F9] hover:bg-[#e02e3d] border border-[#ECECEF] hover:border-[#e02e3d] text-[#6B7280] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1169,14 +1195,25 @@ export function LeadsWorkspaceView({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(selectedLead)}
-                className="w-full h-10 rounded-xl border border-[#FECACA] text-[#e02e3d] text-xs font-bold hover:bg-[#FEF2F2] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>حذف العميل</span>
-              </button>
+              {isSheetClient(selectedLead) ? (
+                <button
+                  type="button"
+                  onClick={() => setSheetNotice(selectedLead)}
+                  className="w-full h-10 rounded-xl border border-[#ECECEF] text-[#6B7280] text-xs font-bold hover:bg-[#F6F7F9] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                >
+                  <Info className="w-4 h-4" />
+                  <span>العميل من شيت تسجيل العملاء</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(selectedLead)}
+                  className="w-full h-10 rounded-xl border border-[#FECACA] text-[#e02e3d] text-xs font-bold hover:bg-[#FEF2F2] transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>حذف العميل</span>
+                </button>
+              )}
 
               {/* Assigned Salesperson / Reassign */}
               <div className="space-y-2">
@@ -1383,6 +1420,40 @@ export function LeadsWorkspaceView({
                 className="h-9 px-4 rounded-xl bg-[#e02e3d] hover:bg-[#c82231] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 تأكيد الحذف
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sheet-client notice: the row lives in the sheet, not the app */}
+      {sheetNotice && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="العميل من شيت تسجيل العملاء"
+        >
+          <div className="w-full max-w-sm bg-white rounded-2xl border border-[#ECECEF] shadow-[0_18px_50px_rgba(17,17,17,0.18)] p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-[#F6F7F9] border border-[#ECECEF] text-[#111111] flex items-center justify-center shrink-0">
+                <Info className="w-4 h-4" />
+              </div>
+              <div className="space-y-1">
+                <div className="text-sm font-bold text-[#111111]">العميل من شيت تسجيل العملاء</div>
+                <p className="text-xs text-[#6B7280] leading-relaxed">
+                  «{sheetNotice.fullName || sheetNotice.primaryPhone}» مسجّل في شيت «تسجيل العملاء»،
+                  ولا يمكن حذفه من التطبيق. احذف صفه من الشيت نفسه.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => setSheetNotice(null)}
+                className="h-9 px-4 rounded-xl bg-[#111111] hover:bg-[#000000] text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                حسناً
               </button>
             </div>
           </div>
