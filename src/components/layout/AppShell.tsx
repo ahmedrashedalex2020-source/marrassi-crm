@@ -7,30 +7,41 @@ import {
   Users,
   ShieldCheck,
   X,
+  ListChecks,
+  PhoneCall,
+  FileText,
+  BarChart3,
+  UserPlus,
 } from 'lucide-react';
 import { ActiveNavSection } from '../../types/models';
 import { useAuth } from '../../context/AuthContext';
 import { useCRM } from '../../context/CRMContext';
 import { ROLE_LABELS } from '../../utils/formatters';
 import { BrandLogo } from '../BrandLogo';
+import { FollowUpBell } from '../../hr/hrViews';
 
 interface AppShellProps {
   onQuickAddCustomer: () => void;
   children: React.ReactNode;
 }
 
-const FOCUSED_NAV_ITEMS: {
+const NAV_ITEMS: {
   id: ActiveNavSection;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
   { id: 'leads_home', label: 'العملاء المحتملون', icon: Users },
+  { id: 'tasks', label: 'المهام', icon: ListChecks },
+  { id: 'followups', label: 'المتابعات', icon: PhoneCall },
+  { id: 'quotes', label: 'عروض الأسعار', icon: FileText },
+  { id: 'performance', label: 'الأداء', icon: BarChart3 },
+  { id: 'employees', label: 'الموظفون', icon: UserPlus },
   { id: 'roles_permissions', label: 'الأدوار والصلاحيات', icon: ShieldCheck },
 ];
 
 export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
-  const { currentUser, logout } = useAuth();
-  const { db, activeSection, navigateTo, globalSearch, setGlobalSearch } = useCRM();
+  const { currentUser, logout, canViewSection } = useAuth();
+  const { activeSection, navigateTo, globalSearch, setGlobalSearch } = useCRM();
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
@@ -41,15 +52,15 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
     return parts.slice(0, 2).map((p) => p[0]).join('');
   };
 
-  const currentTab: ActiveNavSection =
-    activeSection === 'roles_permissions' ? 'roles_permissions' : 'leads_home';
+  const navItems = NAV_ITEMS.filter((item) => canViewSection(item.id));
+  const currentTab: ActiveNavSection = activeSection;
 
   return (
     <div className="min-h-screen bg-[#F6F7F9] text-[#111111] flex flex-col">
       {/* Slim White Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-[#ECECEF] no-print">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-5">
-          {/* Zone 1 (RTL Start): Brand + 2 Focused Nav Links */}
+          {/* Zone 1 (RTL Start): Brand + Nav Links */}
           <div className="flex items-center gap-4 sm:gap-6 shrink-0">
             <button
               type="button"
@@ -62,8 +73,8 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
               </span>
             </button>
 
-            <nav aria-label="التنقل الرئيسي" className="hidden md:flex items-center gap-1">
-              {FOCUSED_NAV_ITEMS.map((item) => {
+            <nav aria-label="التنقل الرئيسي" className="hidden lg:flex items-center gap-1">
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = currentTab === item.id;
                 return (
@@ -71,7 +82,7 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
                     key={item.id}
                     type="button"
                     onClick={() => navigateTo(item.id)}
-                    className={`h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                       isActive
                         ? 'text-[#e02e3d] bg-[#e02e3d]/8 font-bold'
                         : 'text-[#6B7280] hover:text-[#111111] hover:bg-[#F6F7F9]'
@@ -86,7 +97,7 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
           </div>
 
           {/* Zone 2 (Center): Clean Search Box */}
-          <div className="hidden sm:block flex-1 max-w-md">
+          <div className="hidden sm:block flex-1 max-w-xs">
             <div className="relative">
               <Search className="w-4 h-4 text-[#6B7280] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -114,8 +125,10 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
             </div>
           </div>
 
-          {/* Zone 3 (RTL End): Quick Add Lead + User Avatar with Role */}
+          {/* Zone 3 (RTL End): Follow-up bell + Quick Add Lead + User Avatar with Role */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <FollowUpBell />
+
             <button
               type="button"
               onClick={onQuickAddCustomer}
@@ -191,8 +204,8 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
           </div>
         </div>
 
-        {/* Mobile Sub-Row: Search + 2 Clean Nav Tabs */}
-        <div className="md:hidden border-t border-[#ECECEF] px-4 py-2.5 space-y-2 bg-white">
+        {/* Mobile Sub-Row: Search + Nav Tabs */}
+        <div className="lg:hidden border-t border-[#ECECEF] px-4 py-2.5 space-y-2 bg-white">
           <div className="sm:hidden relative">
             <Search className="w-4 h-4 text-[#6B7280] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -208,8 +221,8 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
               className="w-full h-9 pr-9 pl-3 text-xs bg-[#F6F7F9] border border-[#ECECEF] focus:border-[#e02e3d] focus:bg-white rounded-xl text-[#111111] placeholder:text-[#6B7280] focus:outline-none"
             />
           </div>
-          <nav aria-label="تنقل الموبايل" className="grid grid-cols-2 gap-1.5">
-            {FOCUSED_NAV_ITEMS.map((item) => {
+          <nav aria-label="تنقل الموبايل" className="grid grid-cols-3 gap-1.5">
+            {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = currentTab === item.id;
               return (
@@ -217,14 +230,14 @@ export function AppShell({ onQuickAddCustomer, children }: AppShellProps) {
                   key={item.id}
                   type="button"
                   onClick={() => navigateTo(item.id)}
-                  className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`h-9 px-2 rounded-xl text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-[#e02e3d]/8 text-[#e02e3d] font-bold'
                       : 'bg-[#F6F7F9] text-[#6B7280]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{item.label}</span>
+                  <span className="truncate">{item.label}</span>
                 </button>
               );
             })}
