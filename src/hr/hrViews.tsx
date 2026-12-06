@@ -48,6 +48,7 @@ import {
   normalizePhoneForWhatsApp,
   quoteSubtotal,
   quoteTotal,
+  renderQuoteImage,
   saveQuote,
   setTaskStatus,
   subscribeCallLogs,
@@ -1100,6 +1101,11 @@ export function QuotesView() {
       .slice(0, 6);
   }, [db.customers, search]);
 
+  const customerQuotes = useMemo(
+    () => (selected ? recent.filter((quote) => quote.customerId === selected.id) : []),
+    [recent, selected]
+  );
+
   const subtotal = quoteSubtotal(items);
   const total = quoteTotal(items, discount);
 
@@ -1150,6 +1156,43 @@ export function QuotesView() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const shareImage = async () => {
+    if (!selected) {
+      setError('اختر العميل الأول.');
+      return;
+    }
+    const blob = await renderQuoteImage({
+      customerName: selected.fullName,
+      items,
+      discountPercent: discount,
+      notes,
+    });
+    if (!blob) {
+      setError('تعذر تجهيز صورة العرض.');
+      return;
+    }
+    const file = new File([blob], 'marassi-quote.png', { type: 'image/png' });
+    const nav = navigator as Navigator & {
+      canShare?: (data?: { files?: File[] }) => boolean;
+      share?: (data: { files?: File[]; text?: string; title?: string }) => Promise<void>;
+    };
+    try {
+      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
+        await nav.share({ files: [file], text: quoteText, title: 'عرض سعر — مراسي بريك' });
+        return;
+      }
+    } catch {
+      // fall through to download
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'marassi-quote.png';
+    link.click();
+    URL.revokeObjectURL(url);
+    notify('تم تنزيل صورة العرض — ابعتها من واتساب الموظف نفسه.');
   };
 
   const openWhatsApp = () => {
@@ -1323,6 +1366,14 @@ export function QuotesView() {
             </button>
             <button
               type="button"
+              onClick={() => void shareImage()}
+              className="h-10 px-4 border border-[#ECECEF] text-xs font-bold rounded-xl text-[#374151] inline-flex items-center gap-2 cursor-pointer"
+            >
+              <FileText className="w-4 h-4" />
+              مشاركة كصورة
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 void navigator.clipboard.writeText(quoteText);
                 notify('تم نسخ نص العرض.');
@@ -1357,6 +1408,48 @@ export function QuotesView() {
           </div>
         </div>
       </div>
+
+      {selected && customerQuotes.length > 0 && (
+        <div className={`${card} overflow-hidden mt-4`}>
+          <div className="px-4 py-3 border-b border-[#ECECEF] text-xs font-bold text-[#111111]">
+            عروض سابقة لـ {selected.fullName}
+          </div>
+          <ul className="divide-y divide-[#ECECEF]">
+            {customerQuotes.map((quote) => (
+              <li key={quote.id} className="px-4 py-3 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[11px] font-bold text-[#111111]">
+                    {quote.items.map((item) => item.product).join('، ') || 'عرض سعر'}
+                  </div>
+                  <div className="text-[10px] text-[#6B7280]">
+                    {formatDateTime(quote.createdAt)} · {quote.total.toLocaleString('en-US')} جنيه
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const phone = normalizePhoneForWhatsApp(quote.phone || selected.primaryPhone || '');
+                    if (!phone) {
+                      setError('رقم تليفون العميل غير موجود.');
+                      return;
+                    }
+                    const text = buildQuoteText({
+                      customerName: quote.customerName,
+                      items: quote.items,
+                      discountPercent: quote.discountPercent,
+                      notes: quote.notes,
+                    });
+                    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+                  }}
+                  className="h-7 px-2 text-[10px] font-bold border border-[#ECECEF] rounded-lg text-[#374151] hover:bg-[#F6F7F9] cursor-pointer whitespace-nowrap"
+                >
+                  إعادة إرسال
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className={`${card} overflow-hidden mt-4`}>
         <div className="px-4 py-3 border-b border-[#ECECEF] text-xs font-bold text-[#111111]">
