@@ -1,18 +1,39 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  User as FirebaseUser,
+} from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { ActiveNavSection, User, UserRole } from '../types/models';
 import { auth, db as firestoreDb, googleProvider, handleFirestoreError, OperationType } from '../firebase';
 import { startCustomerSync, stopCustomerSync } from '../services/firestoreSyncService';
 import { runSheetSync, startSheetSyncLoop, stopSheetSyncLoop, storeSheetAccessToken } from '../services/sheetSyncService';
+import { translateAuthError } from '../hr/hrService';
 
-const BOOTSTRAP_ADMIN_EMAIL = 'ahmedrashedalex2020@gmail.com';
+const BOOTSTRAP_ADMIN_EMAILS = ['ahmedrashedalex2020@gmail.com', 'marassibrickegypt@gmail.com'];
+
+/** Which permission unlocks which screen (employees & roles share one). */
+const SECTION_PERMISSION: Partial<Record<ActiveNavSection, string>> = {
+  leads_home: 'leads',
+  tasks: 'tasks',
+  followups: 'followups',
+  quotes: 'quotes',
+  performance: 'performance',
+  employees: 'employees',
+  roles_permissions: 'employees',
+};
 
 interface AuthContextValue {
   currentUser: User | null;
   authLoading: boolean;
   isGoogleAuthenticated: boolean;
+  permissions: string[];
   loginWithGoogle: () => Promise<{ ok: boolean; error?: string }>;
+  loginWithPassword: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   canViewSection: (section: ActiveNavSection) => boolean;
   canAccessSection: (section: ActiveNavSection) => boolean;
@@ -26,7 +47,11 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function mapFirebaseUserToCRMUser(fbUser: FirebaseUser, role: UserRole): User {
+function mapFirebaseUserToCRMUser(
+  fbUser: FirebaseUser,
+  role: UserRole,
+  permissions: string[] = []
+): User {
   const email = fbUser.email || `${fbUser.uid}@google-user.local`;
   const username = email.split('@')[0] || fbUser.uid.slice(0, 12);
   const fullName = fbUser.displayName?.trim() || username;
@@ -47,6 +72,7 @@ function mapFirebaseUserToCRMUser(fbUser: FirebaseUser, role: UserRole): User {
     demoPasswordHash: '',
     fullName,
     role,
+    permissions,
     teamId: role === 'SUPER_ADMIN' ? 'team-cairo' : 'team-west',
     phone: fbUser.phoneNumber || '01090000001',
     email,
@@ -73,6 +99,7 @@ async function resolveOrCreateFirestoreUser(fbUser: FirebaseUser): Promise<User>
     let docExists = false;
     let existingRole: UserRole | null = null;
     let existingFullName: string | null = null;
+    let existingPermissions: string[] = [];
 
     try {
       const snap = await getDoc(userRef);
@@ -89,14 +116,16 @@ async function resolveOrCreateFirestoreUser(fbUser: FirebaseUser): Promise<User>
         if (typeof data.fullName === 'string' && data.fullName.trim()) {
           existingFullName = data.fullName.trim();
         }
+        if (Array.isArray(data.permissions)) {
+          existingPermissions = data.permissions.filter((item: unknown) => typeof item === 'string');
+        }
       }
     } catch (error) {
       handleFirestoreError(error, OperationType.GET, profilePath);
     }
 
     const isBootstrapAdmin =
-      fbUser.emailVerified &&
-      (fbUser.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+      fbUser.emailVerified && BOOTSTRAP_ADMIN_EMAILS.includes((fbUser.email || '').toLowerCase());
 
     const resolvedRole: UserRole =
       existingRole ?? (isBootstrapAdmin ? 'SUPER_ADMIN' : 'SALES_REPRESENTATIVE');
@@ -128,7 +157,8 @@ async function resolveOrCreateFirestoreUser(fbUser: FirebaseUser): Promise<User>
         ...fbUser,
         displayName: fullName,
       } as FirebaseUser,
-      resolvedRole
+      resolvedRole,
+      existingPermissions
     );
   })().finally(() => {
     inFlightProfileSync.delete(fbUser.uid);
@@ -152,7 +182,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         stopSheetSyncLoop();
         return;
       }
-      setIsGoogleAuthenticated(true);
       try {
         const crmUser = await resolveOrCreateFirestoreUser(fbUser);
         setCurrentUser(crmUser);
@@ -161,8 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Fallback to local mapped role if Firestore rules are still propagating
         const isBootstrapAdmin =
-          fbUser.emailVerified &&
-          (fbUser.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+          fbUser.emailVerified && BOOTSTRAP_ADMIN_EMAILS.includes((fbUser.email || '').toLowerCase());
         setCurrentUser(
           mapFirebaseUserToCRMUser(
             fbUser,
@@ -190,7 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         const isBootstrapAdmin =
           result.user.emailVerified &&
-          (result.user.email || '').toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+          BOOTSTRAP_ADMIN_EMAILS.includes((result.user.email || '').toLowerCase());
         crmUser = mapFirebaseUserToCRMUser(
           result.user,
           isBootstrapAdmin ? 'SUPER_ADMIN' : 'SALES_REPRESENTATIVE'
@@ -225,6 +253,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const loginWithPassword = async (
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    setAuthLoading(true);
+    try {
+      const result = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+      let crmUser: User;
+      try {
+        crmUser = await resolveOrCreateFirestoreUser(result.user);
+      } catch {
+        crmUser = mapFirebaseUserToCRMUser(result.user, 'SALES_REPRESENTATIVE');
+      }
+      setCurrentUser(crmUser);
+      return { ok: true };
+    } catch (error: unknown) {
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: string }).code)
+          : String(error);
+      return { ok: false, error: translateAuthError(code) };
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
   const logout = () => {
     setCurrentUser(null);
     setIsGoogleAuthenticated(false);
@@ -236,45 +290,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const role: UserRole | null = currentUser?.role ?? null;
+  const permissions = currentUser?.permissions ?? [];
 
   const value = useMemo<AuthContextValue>(() => {
+    const defaultForRole: string[] =
+      role === 'SALES_MANAGER'
+        ? ['leads', 'tasks', 'followups', 'quotes', 'performance']
+        : ['leads', 'tasks', 'followups', 'quotes'];
+    const effectivePermissions = permissions.length > 0 ? permissions : defaultForRole;
+
     const canViewSection = (section: ActiveNavSection): boolean => {
       if (!role) return false;
-      if (section === 'leads_home' || section === 'roles_permissions') return true;
       if (role === 'SUPER_ADMIN') return true;
-      if (role === 'SALES_MANAGER') {
-        return section !== 'users' && section !== 'settings';
-      }
-      const repHidden: ActiveNavSection[] = [
-        'command_center',
-        'executive_dashboard',
-        'performance_center',
-        'sales_forecast',
-        'manager_coaching',
-        'data_quality',
-        'users',
-        'settings',
-        'gemini',
-      ];
-      return !repHidden.includes(section);
+      const needed = SECTION_PERMISSION[section];
+      if (!needed) return false;
+      return effectivePermissions.includes(needed);
     };
 
     return {
       currentUser,
       authLoading,
       isGoogleAuthenticated,
+      permissions: effectivePermissions,
       loginWithGoogle,
+      loginWithPassword,
       logout,
       canViewSection,
       canAccessSection: canViewSection,
-      canManageUsers: role === 'SUPER_ADMIN',
+      canManageUsers: role === 'SUPER_ADMIN' || effectivePermissions.includes('employees'),
       canManageSystemSettings: role === 'SUPER_ADMIN',
       canAssignCustomers: role === 'SUPER_ADMIN' || role === 'SALES_MANAGER',
       canRunGeminiFullReport: role === 'SUPER_ADMIN' || role === 'SALES_MANAGER',
       canViewAllData: role === 'SUPER_ADMIN',
       refreshCurrentUser,
     };
-  }, [currentUser, role, authLoading, isGoogleAuthenticated]);
+  }, [currentUser, role, authLoading, isGoogleAuthenticated, permissions]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
