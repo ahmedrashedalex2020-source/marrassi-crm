@@ -5,12 +5,27 @@ import { toTelUrl } from '../utils/formatters';
 import { BrandLogo } from '../components/BrandLogo';
 
 export function LoginView() {
-  const { loginWithGoogle, authLoading } = useAuth();
+  const { loginWithGoogle, loginWithPassword, authLoading } = useAuth();
   const [error, setError] = React.useState<string | null>(null);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
 
   const handleGoogleSignIn = async () => {
     setError(null);
     const result = await loginWithGoogle();
+    if (!result.ok && result.error) {
+      setError(result.error);
+    }
+  };
+
+  const handlePasswordSignIn = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!email.trim() || !password) {
+      setError('اكتب البريد وكلمة المرور.');
+      return;
+    }
+    const result = await loginWithPassword(email, password);
     if (!result.ok && result.error) {
       setError(result.error);
     }
@@ -35,8 +50,47 @@ export function LoginView() {
           <div className="mb-6">
             <h1 className="text-xl font-display font-bold text-[#111111]">تسجيل الدخول</h1>
             <p className="mt-1 text-sm text-[#6B7280]">
-              الدخول بحساب جوجل المعتمد من الإدارة فقط.
+              سجّل الدخول ببريد وكلمة المرور اللي الإدارة عملتها لك، أو بحساب جوجل.
             </p>
+          </div>
+
+          {/* Employee email + password sign-in */}
+          <form onSubmit={handlePasswordSignIn} className="space-y-2.5">
+            <div>
+              <label className="block text-[11px] font-bold text-[#374151] mb-1.5">البريد الإلكتروني</label>
+              <input
+                type="email"
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@marassibrickegypt.com"
+                className="w-full h-11 px-3 text-sm bg-white border border-[#ECECEF] rounded-xl focus:outline-none focus:border-[#e02e3d]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#374151] mb-1.5">كلمة المرور</label>
+              <input
+                type="password"
+                dir="ltr"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full h-11 px-3 text-sm bg-white border border-[#ECECEF] rounded-xl focus:outline-none focus:border-[#e02e3d]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full h-11 px-4 bg-[#e02e3d] hover:bg-[#c82231] disabled:opacity-60 text-white text-sm font-bold rounded-xl transition-colors cursor-pointer"
+            >
+              {authLoading ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول'}
+            </button>
+          </form>
+
+          <div className="my-4 flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#ECECEF]" />
+            <span className="text-[10px] text-[#9CA3AF] font-bold">أو</span>
+            <div className="h-px flex-1 bg-[#ECECEF]" />
           </div>
 
           {/* Google Account Sign-In */}
