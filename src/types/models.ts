@@ -9,6 +9,9 @@ export type UserRole = 'SUPER_ADMIN' | 'SALES_MANAGER' | 'SALES_REPRESENTATIVE';
 export type ActiveNavSection =
   // Focused Lead CRM Navigation
   | 'leads_home'
+  | 'followups'
+  | 'performance'
+  | 'employees'
   | 'roles_permissions'
   // Command & Daily Execution (deferred)
   | 'command_center'
@@ -58,6 +61,8 @@ export interface User {
   demoPasswordHash: string;
   fullName: string;
   role: UserRole;
+  /** Firestore-backed permission keys (leads, tasks, followups, quotes, performance, employees). */
+  permissions?: string[];
   teamId?: string;
   phone: string;
   email: string;
