@@ -13,6 +13,13 @@ import { AddCustomerModal } from './components/modals/AddCustomerModal';
 import { LoginView } from './views/LoginView';
 import { LeadsWorkspaceView } from './views/LeadsWorkspaceView';
 import { RolesPermissionsView } from './views/RolesPermissionsView';
+import {
+  EmployeesView,
+  FollowUpsView,
+  PerformanceView,
+  QuotesView,
+  TasksView,
+} from './hr/hrViews';
 
 function CRMWorkspace() {
   const { currentUser } = useAuth();
@@ -44,10 +51,22 @@ function CRMWorkspace() {
   }
 
   const renderContent = () => {
-    if (activeSection === 'roles_permissions') {
-      return <RolesPermissionsView />;
+    switch (activeSection) {
+      case 'employees':
+        return <EmployeesView />;
+      case 'tasks':
+        return <TasksView />;
+      case 'followups':
+        return <FollowUpsView />;
+      case 'quotes':
+        return <QuotesView />;
+      case 'performance':
+        return <PerformanceView />;
+      case 'roles_permissions':
+        return <RolesPermissionsView />;
+      default:
+        return <LeadsWorkspaceView onQuickAddLead={() => setQuickAddOpen(true)} />;
     }
-    return <LeadsWorkspaceView onQuickAddLead={() => setQuickAddOpen(true)} />;
   };
 
   return (
